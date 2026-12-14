@@ -4,8 +4,15 @@
 
 ## 安装与使用
 
-1. 使用 macOS 14.2 或更高版本（Intel 或 Apple 芯片）和 IntelliJ IDEA 2026.3（构建号 263）或更高版本。
-2. 打开 IDEA 的「设置 → 插件」，点击齿轮 →「从磁盘安装插件」，选择 `dist/EditorPulse.zip`，无需解压。若 IDE 提示重启，按提示操作。
+需要 macOS 14.2 或更高版本（Intel 或 Apple 芯片）和 IntelliJ IDEA 2026.3（构建号 263）或更高版本。
+
+1. 打开 IDEA 的「设置 → 插件 → 齿轮 → 管理插件仓库」，点击 `+`，添加以下地址并确认：
+
+   ```text
+   https://raw.githubusercontent.com/reddoctor/editor-pulse/main/updatePlugins.xml
+   ```
+
+2. 返回插件页，搜索 `Editor Pulse` 并安装。也可从 [GitHub Releases](https://github.com/reddoctor/editor-pulse/releases/latest/download/EditorPulse.zip) 下载 `EditorPulse.zip`，通过「从磁盘安装插件」选择该 ZIP，无需解压。若 IDE 提示重启，按提示操作。
 3. 打开「设置 → 编辑器 → 音频可视化」，勾选「在编辑器底部显示音频频谱」。点击色块选颜色，拖动滑块查看模拟预览，点击「应用」。
 4. 打开一个代码文件并播放音乐。首次使用时，按 macOS 提示允许录制系统音频。插件只在本机处理音频，不使用麦克风，不保存或上传音频。
 
