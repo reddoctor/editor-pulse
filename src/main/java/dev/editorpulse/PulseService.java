@@ -40,9 +40,11 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
 
     @Override
     public void loadState(PulseSettings saved) {
+        if (saved.colorMode == null) saved.colorMode = PulseSettings.ColorMode.FIXED;
         saved.rgb &= 0xFFFFFF;
         saved.transparency = Math.clamp(saved.transparency, 0, 100);
         saved.amplitude = Math.clamp(saved.amplitude, 0, 200);
+        saved.barWidth = Math.clamp(saved.barWidth, 10, 100);
         state = saved;
         SwingUtilities.invokeLater(() -> {
             if (!disposed && state == saved) apply(saved);
@@ -82,7 +84,7 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
             capture = new AudioCapture();
             capture.start(this::failed);
         }
-        if (Spectrum.advance(levels, capture.frame())) {
+        if (Spectrum.advance(levels, capture.frame(), state.colorMode)) {
             for (PulseOverlay overlay : overlays.values()) if (overlay.isShowing()) overlay.repaint();
         }
     }
@@ -94,7 +96,7 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
         clear();
         NotificationGroupManager.getInstance().getNotificationGroup("Editor Pulse")
                 .createNotification("音频可视化已停止", "请确认 macOS 14.2 及以上版本已允许录制系统音频，"
-                        + "然后在「编辑器 → 音频可视化」重新启用。详细错误见 IDEA 日志。", NotificationType.WARNING)
+                        + "然后在「设置 → 编辑器 → 常规 → 音频可视化」重新启用。详细错误见 IDEA 日志。", NotificationType.WARNING)
                 .notify(null);
     }
 

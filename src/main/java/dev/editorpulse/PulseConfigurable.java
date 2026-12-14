@@ -6,12 +6,15 @@ import com.intellij.openapi.options.SearchableConfigurable;
 import com.intellij.ui.ColorPanel;
 import com.intellij.ui.components.JBCheckBox;
 import com.intellij.ui.components.JBLabel;
+import com.intellij.ui.components.JBRadioButton;
 import com.intellij.util.ui.FormBuilder;
 import com.intellij.util.ui.JBUI;
+import dev.editorpulse.PulseSettings.ColorMode;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.HierarchyEvent;
+import java.util.EnumMap;
 
 public final class PulseConfigurable implements SearchableConfigurable {
     private Controls controls;
@@ -31,9 +34,11 @@ public final class PulseConfigurable implements SearchableConfigurable {
         if (controls == null) return;
         PulseSettings s = PulseService.getInstance().getState();
         controls.enabled.setSelected(s.enabled);
+        controls.modes.get(s.colorMode).setSelected(true);
         controls.color.setSelectedColor(new Color(s.rgb));
         controls.transparency.setValue(s.transparency);
         controls.amplitude.setValue(s.amplitude);
+        controls.barWidth.setValue(s.barWidth);
     }
 
     @Override
@@ -54,9 +59,11 @@ public final class PulseConfigurable implements SearchableConfigurable {
 
     private static final class Controls {
         final JBCheckBox enabled = new JBCheckBox("在编辑器底部显示音频频谱");
+        final EnumMap<ColorMode, JBRadioButton> modes = new EnumMap<>(ColorMode.class);
         final ColorPanel color = new ColorPanel();
         final JSlider transparency = new JSlider(0, 100);
         final JSlider amplitude = new JSlider(0, 200);
+        final JSlider barWidth = new JSlider(10, 100);
         final JPanel panel;
         final Timer animation;
 
@@ -93,15 +100,31 @@ public final class PulseConfigurable implements SearchableConfigurable {
                 else animation.stop();
             });
 
+            modes.put(ColorMode.FIXED, new JBRadioButton("固定单色"));
+            modes.put(ColorMode.CYCLE, new JBRadioButton("单色循环"));
+            modes.put(ColorMode.COLORFUL, new JBRadioButton("炫彩变幻"));
+            modes.put(ColorMode.GRADIENT, new JBRadioButton("单色渐变"));
+            ButtonGroup group = new ButtonGroup();
+            Box modeRow = Box.createHorizontalBox();
+            for (JBRadioButton button : modes.values()) {
+                if (group.getButtonCount() > 0) modeRow.add(Box.createHorizontalStrut(JBUI.scale(6)));
+                group.add(button);
+                modeRow.add(button);
+            }
+            JBRadioButton colorful = modes.get(ColorMode.COLORFUL);
+            colorful.setToolTipText("多种颜色随机渐变");
+            colorful.addItemListener(e -> color.setEnabled(!colorful.isSelected()));
             color.setSupportTransparency(false);
             JPanel swatch = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
             swatch.add(color);
             panel = FormBuilder.createFormBuilder()
                     .addComponent(enabled)
                     .addTooltip("音源为 macOS 正在播放的声音。首次启用时，请允许录制系统音频。")
-                    .addLabeledComponent("频谱颜色", swatch, 16)
+                    .addLabeledComponent("颜色模式", modeRow, 16)
+                    .addLabeledComponent("频谱颜色", swatch)
                     .addLabeledComponent("透明度", sliderRow(transparency, "透明度"))
                     .addLabeledComponent("跳动幅度", sliderRow(amplitude, "跳动幅度"))
+                    .addLabeledComponent("条形宽度", sliderRow(barWidth, "条形宽度"))
                     .addComponent(new JBLabel("模拟预览"), 16)
                     .addComponent(preview)
                     .addComponentFillVertically(new JPanel(), 0)
@@ -123,9 +146,13 @@ public final class PulseConfigurable implements SearchableConfigurable {
         PulseSettings values() {
             PulseSettings s = new PulseSettings();
             s.enabled = enabled.isSelected();
+            for (var mode : modes.entrySet()) {
+                if (mode.getValue().isSelected()) s.colorMode = mode.getKey();
+            }
             s.rgb = color.getSelectedColor().getRGB() & 0xFFFFFF;
             s.transparency = transparency.getValue();
             s.amplitude = amplitude.getValue();
+            s.barWidth = barWidth.getValue();
             return s;
         }
     }

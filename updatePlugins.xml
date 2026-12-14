@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugins>
-    <plugin id="dev.editorpulse" version="1.0.0"
-            url="https://github.com/reddoctor/editor-pulse/releases/download/v1.0.0/EditorPulse.zip">
+    <plugin id="dev.editorpulse" version="1.1.0"
+            url="https://github.com/reddoctor/editor-pulse/releases/download/v1.1.0/EditorPulse.zip">
         <idea-version since-build="263"/>
         <name>Editor Pulse</name>
         <description><![CDATA[
-            在代码编辑器底部显示随 macOS 系统音频跳动的频谱。打开「设置 → 编辑器 → 音频可视化」启用并调整颜色、透明度和跳动幅度。<br>
+            在代码编辑器底部显示随 macOS 系统音频跳动的频谱。打开「设置 → 编辑器 → 常规 → 音频可视化」启用并调整颜色、透明度、跳动幅度和条形宽度。<br>
+            支持固定单色、单色循环、炫彩变幻（随机渐变）和单色渐变。<br>
             Requires macOS 14.2 or later. Visualizes system audio locally, without recording to disk.
         ]]></description>
         <depends>com.intellij.modules.platform</depends>
