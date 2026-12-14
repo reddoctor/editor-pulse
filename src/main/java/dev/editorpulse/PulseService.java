@@ -92,10 +92,9 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
             capture = new AudioCapture();
             capture.start(this::failed);
         }
-        if (Spectrum.advance(levels, capture.frame(), state.colorMode)) {
-            motion.update(levels, System.nanoTime());
-            for (PulseOverlay overlay : overlays.values()) if (overlay.isShowing()) overlay.repaint();
-        }
+        boolean changed = Spectrum.advance(levels, capture.frame(), state.colorMode);
+        if (changed) motion.update(levels, System.nanoTime());
+        for (PulseOverlay overlay : overlays.values()) overlay.updateFrame(changed);
     }
 
     private void failed(AudioCapture source, Exception error) {

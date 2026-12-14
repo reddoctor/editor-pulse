@@ -133,19 +133,27 @@ public final class SpectrumTest {
     private static void checkViewport() {
         var area = new Rectangle(50, 80, 900, 600);
         var s = new PulseSettings();
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 480, 900, 200));
+        assert PulseOverlay.boundsFor(area, s, 42).equals(new Rectangle(50, 480, 900, 200));
         s.position = Position.TOP;
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 80, 900, 200));
+        assert PulseOverlay.boundsFor(area, s, 0).equals(new Rectangle(50, 80, 900, 200));
+        for (int inset : new int[]{18, 36, 54, 29, 0}) {
+            area.y += 47;
+            var top = PulseOverlay.boundsFor(area, s, inset);
+            assert top.equals(new Rectangle(50, area.y + inset, 900, 200));
+        }
+        assert PulseOverlay.boundsFor(new Rectangle(0, 40, 90, 50), s, 45).equals(new Rectangle(0, 85, 90, 5));
+        assert PulseOverlay.boundsFor(new Rectangle(0, 40, 90, 0), s, 45).height == 0;
+        area.y = 80;
         s.position = Position.RIGHT;
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(750, 80, 200, 600));
+        assert PulseOverlay.boundsFor(area, s, 42).equals(new Rectangle(750, 80, 200, 600));
         s.position = Position.LEFT;
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 80, 200, 600));
+        assert PulseOverlay.boundsFor(area, s, 42).equals(new Rectangle(50, 80, 200, 600));
         s.position = Position.CENTER;
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 180, 900, 400));
+        assert PulseOverlay.boundsFor(area, s, 42).equals(new Rectangle(50, 180, 900, 400));
         s.centerStyle = CenterStyle.RING;
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(260, 140, 480, 480));
+        assert PulseOverlay.boundsFor(area, s, 42).equals(new Rectangle(260, 140, 480, 480));
         area.setBounds(420, 600, 181, 321);
-        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(420, 670, 181, 181));
+        assert PulseOverlay.boundsFor(area, s, 42).equals(new Rectangle(420, 670, 181, 181));
     }
 
     private static void checkControls(float[] levels) {

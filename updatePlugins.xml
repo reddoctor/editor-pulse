@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugins>
-    <plugin id="dev.editorpulse" version="1.3.0"
-            url="https://github.com/reddoctor/editor-pulse/releases/download/v1.3.0/EditorPulse.zip">
+    <plugin id="dev.editorpulse" version="1.3.1"
+            url="https://github.com/reddoctor/editor-pulse/releases/download/v1.3.1/EditorPulse.zip">
         <idea-version since-build="263"/>
         <name>Editor Pulse</name>
         <description><![CDATA[

@@ -14,6 +14,7 @@ final class PulseOverlay extends JComponent implements VisibleAreaListener {
     private final float[] levels;
     private final Editor editor;
     private final MusicMotion motion;
+    private int stickyHeight;
 
     PulseOverlay(Editor editor, PulseService service, float[] levels, MusicMotion motion) {
         this.editor = editor;
@@ -39,7 +40,19 @@ final class PulseOverlay extends JComponent implements VisibleAreaListener {
     }
 
     private void position(Rectangle area) {
-        setBounds(boundsFor(area, service.getState()));
+        stickyHeight = topInset();
+        setBounds(boundsFor(area, service.getState(), stickyHeight));
+    }
+
+    private int topInset() {
+        return service.getState().position == PulseSettings.Position.TOP ? editor.getStickyLinesPanelHeight() : 0;
+    }
+
+    void updateFrame(boolean changed) {
+        if (!isShowing()) return;
+        // IDEA can update sticky lines after the last visible-area event.
+        if (stickyHeight != topInset()) refresh();
+        else if (changed) repaint();
     }
 
     void refresh() {
@@ -47,13 +60,16 @@ final class PulseOverlay extends JComponent implements VisibleAreaListener {
         repaint();
     }
 
-    static Rectangle boundsFor(Rectangle area, PulseSettings settings) {
+    static Rectangle boundsFor(Rectangle area, PulseSettings settings, int stickyHeight) {
         int w = area.width, h = area.height;
         int depth = Math.min(200, h / 3);
         int side = Math.min(200, w / 3);
         return switch (settings.position) {
             case BOTTOM -> new Rectangle(area.x, area.y + h - depth, w, depth);
-            case TOP -> new Rectangle(area.x, area.y, w, depth);
+            case TOP -> {
+                int inset = Math.clamp(stickyHeight, 0, h);
+                yield new Rectangle(area.x, area.y + inset, w, Math.min(depth, h - inset));
+            }
             case LEFT -> new Rectangle(area.x, area.y, side, h);
             case RIGHT -> new Rectangle(area.x + w - side, area.y, side, h);
             case CENTER -> {
