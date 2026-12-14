@@ -24,6 +24,7 @@ import java.util.Map;
 public final class PulseService implements PersistentStateComponent<PulseSettings>, Disposable {
     private final Map<Editor, PulseOverlay> overlays = new IdentityHashMap<>();
     private final float[] levels = new float[Spectrum.BANDS];
+    private MusicMotion motion = new MusicMotion();
     private final Timer timer = new Timer(33, e -> tick());
     private volatile PulseSettings state = new PulseSettings();
     private AudioCapture capture;
@@ -41,7 +42,12 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
     @Override
     public void loadState(PulseSettings saved) {
         if (saved.colorMode == null) saved.colorMode = PulseSettings.ColorMode.FIXED;
+        if (saved.direction == null) saved.direction = PulseSettings.Direction.AUTO;
         saved.rgb &= 0xFFFFFF;
+        saved.endRgb &= 0xFFFFFF;
+        saved.speed = Math.clamp(saved.speed, 10, 300);
+        saved.saturation = Math.clamp(saved.saturation, 0, 200);
+        saved.glow = Math.clamp(saved.glow, 0, 100);
         saved.transparency = Math.clamp(saved.transparency, 0, 100);
         saved.amplitude = Math.clamp(saved.amplitude, 0, 200);
         saved.barWidth = Math.clamp(saved.barWidth, 10, 100);
@@ -67,7 +73,7 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
 
     void attach(Editor editor) {
         if (!active() || editor.isDisposed() || editor.getEditorKind() != EditorKind.MAIN_EDITOR) return;
-        overlays.computeIfAbsent(editor, key -> new PulseOverlay(key, this, levels));
+        overlays.computeIfAbsent(editor, key -> new PulseOverlay(key, this, levels, motion));
         if (!timer.isRunning()) timer.start();
     }
 
@@ -85,6 +91,7 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
             capture.start(this::failed);
         }
         if (Spectrum.advance(levels, capture.frame(), state.colorMode)) {
+            motion.update(levels, System.nanoTime());
             for (PulseOverlay overlay : overlays.values()) if (overlay.isShowing()) overlay.repaint();
         }
     }
@@ -105,6 +112,7 @@ public final class PulseService implements PersistentStateComponent<PulseSetting
         if (capture != null) capture.close();
         capture = null;
         Arrays.fill(levels, 0);
+        motion = new MusicMotion();
     }
 
     private void clear() {

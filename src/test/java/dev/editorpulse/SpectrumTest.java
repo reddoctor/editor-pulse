@@ -1,6 +1,7 @@
 package dev.editorpulse;
 
 import dev.editorpulse.PulseSettings.ColorMode;
+import dev.editorpulse.PulseSettings.Direction;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
@@ -71,6 +72,7 @@ public final class SpectrumTest {
         }
         assert changed;
         assert settings.barWidth == 74;
+        settings.glow = 0;
         for (ColorMode mode : ColorMode.values()) {
             settings.colorMode = mode;
             settings.barWidth = 10;
@@ -80,7 +82,73 @@ public final class SpectrumTest {
             var wide = draw(settings, levels);
             assert wide.getRGB(10, 50) != 0 && wide.getRGB(19, 50) != 0;
         }
-        System.out.println("Spectrum: four color modes, width, continuity, transparency and decay passed");
+        checkControls(levels);
+        checkMusic();
+        System.out.println("Spectrum: " + ColorMode.values().length + " modes, controls, beat, energy and decay passed");
+    }
+
+    private static void checkControls(float[] levels) {
+        var s = new PulseSettings();
+        s.amplitude = 200;
+        s.transparency = 0;
+        s.colorMode = ColorMode.RAINBOW;
+        var normal = draw(s, levels, 2);
+        s.speed = 200;
+        assert normal.getRGB(125, 50) == draw(s, levels, 1).getRGB(125, 50);
+        assert normal.getRGB(125, 50) != draw(s, levels, 2).getRGB(125, 50);
+        s.saturation = 0;
+        for (ColorMode mode : ColorMode.values()) {
+            s.colorMode = mode;
+            Color gray = new Color(draw(s, levels).getRGB(155, 50));
+            assert gray.getRed() == gray.getBlue() && gray.getGreen() == gray.getBlue() : mode;
+        }
+        s.saturation = 100;
+        s.colorMode = ColorMode.CUSTOM;
+        s.rgb = 0xFF0000;
+        s.endRgb = 0x0000FF;
+        s.direction = Direction.HORIZONTAL;
+        var leftRight = draw(s, levels);
+        assert leftRight.getRGB(5, 50) != leftRight.getRGB(635, 50);
+        assert leftRight.getRGB(5, 10) == leftRight.getRGB(5, 90);
+        s.direction = Direction.VERTICAL;
+        var vertical = draw(s, levels);
+        assert vertical.getRGB(5, 10) != vertical.getRGB(5, 90);
+        assert vertical.getRGB(5, 10) == vertical.getRGB(635, 10);
+        s.direction = Direction.CENTER;
+        var center = draw(s, levels);
+        assert Math.abs(new Color(center.getRGB(5, 50)).getRed()-new Color(center.getRGB(635, 50)).getRed()) <= 2;
+        assert center.getRGB(5, 50) != center.getRGB(315, 50);
+        s.colorMode = ColorMode.PEAK;
+        var peak = draw(s, levels);
+        assert peak.getRGB(15, 5) == Color.BLUE.getRGB() && peak.getRGB(15, 50) == Color.RED.getRGB();
+        s.colorMode = ColorMode.NEON;
+        s.barWidth = 30;
+        s.glow = 0;
+        assert draw(s, levels).getRGB(10, 50) == 0;
+        s.glow = 100;
+        assert draw(s, levels).getRGB(10, 50) != 0;
+        s.transparency = 100;
+        assert draw(s, levels).getRGB(10, 50) == 0;
+    }
+
+    private static void checkMusic() {
+        var motion = new MusicMotion();
+        var levels = new float[Spectrum.BANDS];
+        Arrays.fill(levels, 24, 64, 1f);
+        motion.update(levels, 100_000_000L);
+        assert motion.beatHue == 0;
+        Arrays.fill(levels, 1);
+        motion.update(levels, 200_000_000L);
+        float hue = motion.beatHue;
+        assert hue != 0 && motion.energy > 0.95f;
+        motion.update(levels, 500_000_000L);
+        assert motion.beatHue == hue;
+        Arrays.fill(levels, 0);
+        motion.update(levels, 600_000_000L);
+        assert motion.energy == 0;
+        Arrays.fill(levels, 1);
+        motion.update(levels, 700_000_000L);
+        assert motion.beatHue != hue;
     }
 
     private static BufferedImage draw(PulseSettings settings, float[] levels) {
@@ -90,7 +158,9 @@ public final class SpectrumTest {
     private static BufferedImage draw(PulseSettings settings, float[] levels, double seconds) {
         var image = new BufferedImage(640, 100, BufferedImage.TYPE_INT_ARGB);
         var g = image.createGraphics();
-        Spectrum.paint(g, 640, 100, levels, settings, seconds);
+        var motion = new MusicMotion();
+        motion.update(levels, 100_000_000L);
+        Spectrum.paint(g, 640, 100, levels, settings, motion, new int[]{0xBE23C1,0x345678,0xF3D114,0x4789CD}, seconds);
         g.dispose();
         return image;
     }

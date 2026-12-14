@@ -12,8 +12,12 @@ import java.awt.Rectangle;
 final class PulseOverlay extends JComponent implements VisibleAreaListener {
     private final PulseService service;
     private final float[] levels;
+    private final Editor editor;
+    private final MusicMotion motion;
 
-    PulseOverlay(Editor editor, PulseService service, float[] levels) {
+    PulseOverlay(Editor editor, PulseService service, float[] levels, MusicMotion motion) {
+        this.editor = editor;
+        this.motion = motion;
         this.service = service;
         this.levels = levels;
         setFocusable(false);
@@ -48,7 +52,10 @@ final class PulseOverlay extends JComponent implements VisibleAreaListener {
     protected void paintComponent(Graphics g) {
         Graphics2D copy = (Graphics2D) g.create();
         try {
-            Spectrum.paint(copy, getWidth(), getHeight(), levels, service.getState());
+            var settings = service.getState();
+            int[] theme = settings.colorMode == PulseSettings.ColorMode.THEME
+                    ? ThemeColors.from(editor.getColorsScheme()) : null;
+            Spectrum.paint(copy, getWidth(), getHeight(), levels, settings, motion, theme);
         } finally {
             copy.dispose();
         }
