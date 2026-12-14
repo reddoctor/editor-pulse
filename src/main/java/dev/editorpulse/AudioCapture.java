@@ -2,6 +2,7 @@ package dev.editorpulse;
 
 import com.intellij.ide.plugins.PluginManagerCore;
 import com.intellij.openapi.extensions.PluginId;
+import com.intellij.openapi.util.SystemInfo;
 
 import javax.swing.SwingUtilities;
 import java.io.IOException;
@@ -16,13 +17,22 @@ final class AudioCapture {
     private volatile byte[] latest;
     private volatile long lastFrame;
 
+    static final String SYSTEMS = "支持 Windows 10/11（x64）和 macOS 14.2 及以上版本。";
+
+    static String errorHint() {
+        if (SystemInfo.isWindows) return "请确认 Windows 默认输出设备可用，并重新启用频谱。";
+        if (SystemInfo.isMac) return "请确认 macOS 14.2 及以上版本已允许录制系统音频，并重新启用频谱。";
+        return SYSTEMS;
+    }
+
     void start(BiConsumer<AudioCapture, Exception> failure) {
         Thread.ofVirtual().name("Editor Pulse audio").start(() -> {
             try {
                 var plugin = PluginManagerCore.getPlugin(PluginId.getId("dev.editorpulse"));
                 if (plugin == null || closed) return;
-                Path helper = plugin.getPluginPath().resolve("bin/PulseAudio");
-                if (!Files.isExecutable(helper) && !helper.toFile().setExecutable(true, true)) {
+                if (!SystemInfo.isMac && !SystemInfo.isWindows) throw new IOException(SYSTEMS);
+                Path helper = plugin.getPluginPath().resolve(SystemInfo.isWindows ? "bin/PulseAudio.exe" : "bin/PulseAudio");
+                if (SystemInfo.isMac && !Files.isExecutable(helper) && !helper.toFile().setExecutable(true, true)) {
                     throw new IOException("Cannot execute " + helper);
                 }
                 read(new ProcessBuilder(helper.toString()).start());

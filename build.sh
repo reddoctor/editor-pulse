@@ -18,6 +18,7 @@ cp -R src/main/resources/META-INF "$stage/classes/"
 (cd "$stage/classes" && zip -q -r "$plugin/lib/EditorPulse.jar" META-INF dev)
 bash native/build.sh "$plugin/bin/PulseAudio"
 "$plugin/bin/PulseAudio" --self-test
+bash native/build-windows.sh "$plugin/bin/PulseAudio.exe"
 "$jbr/javac" -encoding UTF-8 -proc:none -cp "$plugin/lib/EditorPulse.jar:$idea/lib/*" -d "$stage/tests" src/test/java/dev/editorpulse/*.java
 "$jbr/java" -ea -Djava.awt.headless=true -cp "$stage/tests:$plugin/lib/EditorPulse.jar:$idea/lib/*" dev.editorpulse.SpectrumTest
 (cd "$stage" && zip -q -r EditorPulse.zip EditorPulse)

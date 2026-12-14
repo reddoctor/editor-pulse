@@ -1,0 +1,24 @@
+name: Windows package
+on:
+  push:
+    branches: [main]
+    paths: [updatePlugins.xml, .github/workflows/windows.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the Windows helper from the published plugin
+        shell: pwsh
+        run: |
+          $index = "https://raw.githubusercontent.com/$env:GITHUB_REPOSITORY/$env:GITHUB_SHA/updatePlugins.xml"
+          [xml]$repo = (Invoke-WebRequest $index).Content
+          Invoke-WebRequest $repo.plugins.plugin.url -OutFile EditorPulse.zip
+          Get-FileHash EditorPulse.zip
+          Expand-Archive EditorPulse.zip -DestinationPath 'IDEA plugins'
+          & '.\IDEA plugins\EditorPulse\bin\PulseAudio.exe' --self-test
+          exit $LASTEXITCODE

@@ -39,8 +39,31 @@ final class PulseOverlay extends JComponent implements VisibleAreaListener {
     }
 
     private void position(Rectangle area) {
-        int height = Math.min(200, area.height / 3);
-        setBounds(area.x, area.y + area.height - height, area.width, height);
+        setBounds(boundsFor(area, service.getState()));
+    }
+
+    void refresh() {
+        position(editor.getScrollingModel().getVisibleArea());
+        repaint();
+    }
+
+    static Rectangle boundsFor(Rectangle area, PulseSettings settings) {
+        int w = area.width, h = area.height;
+        int depth = Math.min(200, h / 3);
+        int side = Math.min(200, w / 3);
+        return switch (settings.position) {
+            case BOTTOM -> new Rectangle(area.x, area.y + h - depth, w, depth);
+            case TOP -> new Rectangle(area.x, area.y, w, depth);
+            case LEFT -> new Rectangle(area.x, area.y, side, h);
+            case RIGHT -> new Rectangle(area.x + w - side, area.y, side, h);
+            case CENTER -> {
+                if (settings.centerStyle == PulseSettings.CenterStyle.RING) {
+                    int size = Math.min(480, Math.min(w, h));
+                    yield new Rectangle(area.x + (w - size) / 2, area.y + (h - size) / 2, size, size);
+                }
+                yield new Rectangle(area.x, area.y + h / 2 - depth, w, 2 * depth);
+            }
+        };
     }
 
     @Override
@@ -50,14 +73,9 @@ final class PulseOverlay extends JComponent implements VisibleAreaListener {
 
     @Override
     protected void paintComponent(Graphics g) {
-        Graphics2D copy = (Graphics2D) g.create();
-        try {
-            var settings = service.getState();
-            int[] theme = settings.colorMode == PulseSettings.ColorMode.THEME
-                    ? ThemeColors.from(editor.getColorsScheme()) : null;
-            Spectrum.paint(copy, getWidth(), getHeight(), levels, settings, motion, theme);
-        } finally {
-            copy.dispose();
-        }
+        var settings = service.getState();
+        int[] theme = settings.colorMode == PulseSettings.ColorMode.THEME
+                ? ThemeColors.from(editor.getColorsScheme()) : null;
+        Spectrum.paint((Graphics2D) g, getWidth(), getHeight(), levels, settings, motion, theme);
     }
 }

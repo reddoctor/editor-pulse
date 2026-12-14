@@ -1,7 +1,9 @@
 package dev.editorpulse;
 
 import dev.editorpulse.PulseSettings.ColorMode;
+import dev.editorpulse.PulseSettings.CenterStyle;
 import dev.editorpulse.PulseSettings.Direction;
+import dev.editorpulse.PulseSettings.Position;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -40,38 +42,80 @@ final class Spectrum {
         paint(g, width, height, levels, settings, motion, theme, (System.nanoTime() - START) / 1e9);
     }
 
-    static void paint(Graphics2D g, int width, int height, float[] levels, PulseSettings settings,
+    static void paint(Graphics2D target, int width, int height, float[] levels, PulseSettings settings,
                       MusicMotion motion, int[] theme, double seconds) {
         if (width <= 0 || height <= 0 || settings.amplitude == 0 || settings.transparency == 100) return;
+        Graphics2D g = (Graphics2D) target.create();
+        try {
+            // Draw in bar coordinates: x follows frequency, negative y follows amplitude.
+            boolean sideways = settings.position == Position.LEFT || settings.position == Position.RIGHT;
+            boolean centered = settings.position == Position.CENTER;
+            switch (settings.position) {
+                case BOTTOM -> g.translate(0, height);
+                case TOP -> g.scale(1, -1);
+                case LEFT -> g.rotate(Math.PI / 2);
+                case RIGHT -> {
+                    g.translate(width, 0);
+                    g.scale(-1, 1);
+                    g.rotate(Math.PI / 2);
+                }
+                case CENTER -> g.translate(settings.centerStyle == CenterStyle.RING ? width / 2d : 0, height / 2d);
+            }
+            float span = sideways ? height : width;
+            float depth = sideways ? width : centered ? height / 2f : height;
+            float inner = 0;
+            if (centered && settings.centerStyle == CenterStyle.RING) {
+                float outer = Math.min(width, height) / 2f;
+                inner = outer * 0.52f;
+                span = (float) (2 * Math.PI * inner);
+                depth = outer - inner;
+            }
+            paintBars(g, span, depth, inner, levels, settings, motion, theme, seconds);
+        } finally {
+            g.dispose();
+        }
+    }
+
+    private static void paintBars(Graphics2D g, float span, float depth, float inner, float[] levels,
+                                  PulseSettings settings, MusicMotion motion, int[] theme, double seconds) {
+        boolean symmetric = settings.position == Position.CENTER && settings.centerStyle == CenterStyle.SYMMETRIC;
         int alpha = Math.round(255 * (100 - settings.transparency) / 100f);
         Color[] colors = palette(settings, motion, theme, seconds * settings.speed / 100, alpha);
         Direction direction = direction(settings);
         float[] stops = stops(colors.length, settings.colorMode);
-        Paint horizontal = direction == Direction.VERTICAL ? null : across(width, colors, stops, direction);
+        Paint horizontal = direction == Direction.VERTICAL ? null : across(span, colors, stops, direction);
         float glow = settings.colorMode == ColorMode.NEON ? settings.glow / 100f : 0;
-        float step = (float) width / levels.length;
+        float step = span / levels.length;
         float bar = step * (settings.barWidth / 100f);
-        float scale = height * settings.amplitude / 200f;
+        float scale = depth * settings.amplitude / 200f;
+        var center = inner > 0 ? g.getTransform() : null;
         var shape = new RoundRectangle2D.Float();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         for (int i = 0; i < levels.length; i++) {
             float h = levels[i] * scale;
             if (h < 1) continue;
-            float y = height - h;
             float radius = Math.min(Math.min(8, bar), h);
             float x = i * step + (step - bar) / 2;
+            if (inner > 0) {
+                // Keep x in the unrolled spectrum so the gradient wraps around the circle.
+                g.setTransform(center);
+                g.rotate(i * 2 * Math.PI / levels.length);
+                g.translate(-x - bar / 2, -inner);
+            }
+            float length = symmetric ? 2 * h : inner > 0 ? h : h + radius;
             if (glow > 0) {
                 for (int layer = 3; layer > 0; layer--) {
                     float pad = layer * glow * 3;
                     int intensity = Math.round(alpha * glow * 0.32f / layer);
                     g.setColor(withAlpha(colors[0].getRGB(), intensity));
-                    shape.setRoundRect(x - pad, y - pad, bar + 2 * pad, h + pad + radius,
+                    shape.setRoundRect(x - pad, -h - pad, bar + 2 * pad, length + 2 * pad,
                             radius + 2 * pad, radius + 2 * pad);
                     g.fill(shape);
                 }
             }
-            shape.setRoundRect(x, y, bar, h + radius, radius, radius);
-            g.setPaint(horizontal != null ? horizontal : new LinearGradientPaint(0, height, 0, y, stops, colors));
+            shape.setRoundRect(x, -h, bar, length, radius, radius);
+            g.setPaint(horizontal != null ? horizontal : new LinearGradientPaint(0, 0, 0, -h, stops, colors,
+                    symmetric ? MultipleGradientPaint.CycleMethod.REFLECT : MultipleGradientPaint.CycleMethod.NO_CYCLE));
             g.fill(shape);
         }
     }
@@ -98,7 +142,7 @@ final class Spectrum {
         };
     }
 
-    private static Paint across(int width, Color[] colors, float[] stops, Direction direction) {
+    private static Paint across(float width, Color[] colors, float[] stops, Direction direction) {
         if (direction == Direction.CENTER) {
             return new LinearGradientPaint(width / 2f, 0, width, 0, stops, colors, MultipleGradientPaint.CycleMethod.REFLECT);
         }

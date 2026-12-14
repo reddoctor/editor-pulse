@@ -1,9 +1,12 @@
 package dev.editorpulse;
 
 import dev.editorpulse.PulseSettings.ColorMode;
+import dev.editorpulse.PulseSettings.CenterStyle;
 import dev.editorpulse.PulseSettings.Direction;
+import dev.editorpulse.PulseSettings.Position;
 
 import java.awt.Color;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 
@@ -83,8 +86,66 @@ public final class SpectrumTest {
             assert wide.getRGB(10, 50) != 0 && wide.getRGB(19, 50) != 0;
         }
         checkControls(levels);
+        checkLayouts(levels);
+        checkViewport();
         checkMusic();
-        System.out.println("Spectrum: " + ColorMode.values().length + " modes, controls, beat, energy and decay passed");
+        System.out.println("Spectrum: " + ColorMode.values().length + " modes, 6 layouts, controls, beat, energy and decay passed");
+    }
+
+    private static void checkLayouts(float[] levels) {
+        var s = new PulseSettings();
+        s.transparency = 0;
+        s.barWidth = 100;
+        assert s.position == Position.BOTTOM && s.centerStyle == CenterStyle.SYMMETRIC;
+        var bottom = draw(s, levels);
+        assert bottom.getRGB(15, 90) != 0 && bottom.getRGB(15, 10) == 0;
+        s.position = Position.TOP;
+        var top = draw(s, levels);
+        assert top.getRGB(15, 90) == 0 && top.getRGB(15, 10) != 0;
+        s.position = Position.LEFT;
+        var left = draw(s, levels);
+        assert left.getRGB(15, 25) != 0 && left.getRGB(625, 25) == 0;
+        s.position = Position.RIGHT;
+        var right = draw(s, levels);
+        assert right.getRGB(15, 25) == 0 && right.getRGB(625, 25) != 0;
+
+        s.position = Position.CENTER;
+        s.colorMode = ColorMode.PEAK;
+        var mirror = draw(s, levels);
+        assert mirror.getRGB(15, 20) == 0 && mirror.getRGB(15, 80) == 0;
+        assert mirror.getRGB(15, 26) == mirror.getRGB(15, 74);
+        assert mirror.getRGB(15, 26) == new Color(s.endRgb).getRGB();
+        assert mirror.getRGB(15, 50) == new Color(s.rgb).getRGB();
+
+        s.centerStyle = CenterStyle.RING;
+        s.colorMode = ColorMode.BANDS;
+        var ring = draw(s, levels);
+        assert ring.getRGB(320, 50) == 0 && ring.getRGB(320, 5) == 0;
+        assert ring.getRGB(320, 20) != 0 && ring.getRGB(320, 80) != 0;
+        assert ring.getRGB(290, 50) != 0 && ring.getRGB(350, 50) != 0;
+        assert ring.getRGB(290, 50) != ring.getRGB(350, 50);
+        s.amplitude = 200;
+        assert draw(s, levels).getRGB(320, 5) != 0;
+        s.transparency = 100;
+        assert draw(s, levels).getRGB(320, 20) == 0;
+    }
+
+    private static void checkViewport() {
+        var area = new Rectangle(50, 80, 900, 600);
+        var s = new PulseSettings();
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 480, 900, 200));
+        s.position = Position.TOP;
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 80, 900, 200));
+        s.position = Position.RIGHT;
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(750, 80, 200, 600));
+        s.position = Position.LEFT;
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 80, 200, 600));
+        s.position = Position.CENTER;
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(50, 180, 900, 400));
+        s.centerStyle = CenterStyle.RING;
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(260, 140, 480, 480));
+        area.setBounds(420, 600, 181, 321);
+        assert PulseOverlay.boundsFor(area, s).equals(new Rectangle(420, 670, 181, 181));
     }
 
     private static void checkControls(float[] levels) {
