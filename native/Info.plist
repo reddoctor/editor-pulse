@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>dev.pulse.audio</string>
+    <key>CFBundleName</key>
+    <string>PulseAudio</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>在 IDEA 编辑器中显示系统播放声音的实时频谱。音频仅在本机分析，不会保存或上传。</string>
+</dict>
+</plist>

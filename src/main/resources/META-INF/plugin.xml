@@ -1,0 +1,18 @@
+<idea-plugin>
+    <id>dev.editorpulse</id>
+    <name>Editor Pulse</name>
+    <vendor>Editor Pulse</vendor>
+    <version>1.0.0</version>
+    <idea-version since-build="263"/>
+    <depends>com.intellij.modules.platform</depends>
+    <description><![CDATA[
+        在代码编辑器底部显示随 macOS 系统音频跳动的频谱。打开「设置 → 编辑器 → 音频可视化」启用并调整颜色、透明度和跳动幅度。<br>
+        Requires macOS 14.2 or later. Visualizes system audio locally, without recording to disk.
+    ]]></description>
+    <extensions defaultExtensionNs="com.intellij">
+        <editorFactoryListener implementation="dev.editorpulse.PulseEditorListener"/>
+        <applicationConfigurable parentId="preferences.editor" id="dev.editorpulse.settings"
+                                 displayName="音频可视化" instance="dev.editorpulse.PulseConfigurable"/>
+        <notificationGroup id="Editor Pulse" displayType="BALLOON"/>
+    </extensions>
+</idea-plugin>
